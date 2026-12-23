@@ -4,6 +4,7 @@ use gtk4::{
     Label, Orientation, ProgressBar, PolicyType,
     ScrolledWindow, Align, ResponseType, ApplicationWindow,
     MessageDialog, MessageType, ButtonsType, TextView, WrapMode,
+    LinkButton,
 };
 
 use std::path::PathBuf;
@@ -126,6 +127,15 @@ impl ScanPage {
 
         container.append(&results_scroll);
 
+        // Support link shown after a scan finishes
+        let coffee_link = LinkButton::builder()
+            .label("☕ If you like this program please buy me a coffee.")
+            .uri("https://buymeacoffee.com/lapisdecor")
+            .halign(Align::Start)
+            .visible(false)
+            .build();
+        container.append(&coffee_link);
+
         // Wire up buttons
         let start_scan_fn: Rc<RefCell<Option<std::boxed::Box<dyn Fn(PathBuf, ScanType)>>>> = Rc::new(RefCell::new(None));
 
@@ -138,6 +148,7 @@ impl ScanPage {
         let cancel_btn_clone = cancel_btn.clone();
         let scan_btn_box_clone = scan_btn_box.clone();
         let window_clone = window.clone();
+        let coffee_link_clone = coffee_link.clone();
 
         let start_scan = move |target: PathBuf, scan_type: ScanType| {
             let sc = scanner_rc.clone();
@@ -149,6 +160,7 @@ impl ScanPage {
             let cb = cancel_btn_clone.clone();
             let sbb = scan_btn_box_clone.clone();
             let wfq = window_clone.clone();
+            let cl = coffee_link_clone.clone();
 
             // Clear previous results
             while let Some(child) = rb.first_child() {
@@ -159,6 +171,7 @@ impl ScanPage {
             pb.set_text(Some("Starting scan..."));
             sl.set_label("");
             cfl.set_label("Initializing...");
+            cl.set_visible(false);
 
             // Disable scan buttons, enable cancel
             let mut child = sbb.first_child();
@@ -354,6 +367,8 @@ impl ScanPage {
                                     sl.remove_css_class("status-good");
                                     sl.add_css_class("status-bad");
                                 }
+
+                                cl.set_visible(true);
 
                                 // Re-enable buttons
                                 cb.set_sensitive(false);
